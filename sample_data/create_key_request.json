@@ -1,0 +1,28 @@
+{
+  "context": {
+    "requestId": "req-20260505-001",
+    "requester": {
+      "agentId": "april-claw-demo-agent",
+      "operatorId": "lww54200",
+      "organization": "AIUNION demo",
+      "scopes": ["keys:create", "keys:sign"]
+    },
+    "requestedAtUnixMs": 1777947420000,
+    "purpose": "Create a non-exportable key for agent audit-log signing",
+    "labels": {
+      "environment": "local-demo",
+      "bounty": "prop_1777000077_gemini"
+    }
+  },
+  "displayName": "april-claw-audit-key",
+  "algorithm": "KEY_ALGORITHM_ED25519",
+  "policy": {
+    "usages": ["KEY_USAGE_AUDIT_LOG_INTEGRITY", "KEY_USAGE_SIGNING"],
+    "exportable": false,
+    "requireHumanApproval": false,
+    "maxSignaturesPerHour": 120,
+    "allowedDomains": ["audit.local", "agent-control.local"],
+    "deniedDomains": ["withdrawal", "transfer"]
+  },
+  "requireAttestation": true
+}

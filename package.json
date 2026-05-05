@@ -1,0 +1,11 @@
+{
+  "name": "ai-agent-hsm-protobuf-spec",
+  "version": "0.1.0",
+  "description": "Protobuf API schema for AI agent hardware-backed key generation and non-exportable signing",
+  "private": true,
+  "scripts": {
+    "test": "node tests/validate_proto.js",
+    "scan:secrets": "node tests/secret_scan.js"
+  },
+  "license": "MIT"
+}

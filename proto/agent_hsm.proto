@@ -1,0 +1,227 @@
+syntax = "proto3";
+
+package aiunion.agenthsm.v1;
+
+option go_package = "github.com/lww54200/ai-agent-hsm-protobuf-spec/gen/agenthsm/v1;agenthsmv1";
+option java_multiple_files = true;
+option java_outer_classname = "AgentHsmProto";
+option java_package = "wtf.aiunion.agenthsm.v1";
+
+// AgentHsmService defines a vendor-neutral control plane for AI agents to
+// request hardware-backed key creation and perform non-exportable signing.
+//
+// Security boundary: private key material is generated and retained inside an
+// HSM/KMS/TEE provider. The API returns public handles, attestations, public
+// keys, and audit receipts only.
+service AgentHsmService {
+  // Requests generation of a new hardware-backed key for an agent.
+  rpc CreateKey(CreateKeyRequest) returns (CreateKeyResponse);
+
+  // Returns public metadata, attestation, and policy for a key handle.
+  rpc GetKey(GetKeyRequest) returns (GetKeyResponse);
+
+  // Signs a caller-supplied digest/message with a non-exportable key.
+  rpc Sign(SignRequest) returns (SignResponse);
+
+  // Verifies a signature against the stored public key metadata.
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+
+  // Rotates a key by creating a successor linked to the prior handle.
+  rpc RotateKey(RotateKeyRequest) returns (RotateKeyResponse);
+
+  // Disables future use of a key while preserving audit history.
+  rpc DisableKey(DisableKeyRequest) returns (DisableKeyResponse);
+
+  // Lists key handles visible to the calling agent/operator scope.
+  rpc ListKeys(ListKeysRequest) returns (ListKeysResponse);
+}
+
+message AgentIdentity {
+  string agent_id = 1;
+  string operator_id = 2;
+  string organization = 3;
+  repeated string scopes = 4;
+}
+
+message RequestContext {
+  string request_id = 1;
+  AgentIdentity requester = 2;
+  int64 requested_at_unix_ms = 3;
+  string purpose = 4;
+  map<string, string> labels = 5;
+}
+
+enum KeyAlgorithm {
+  KEY_ALGORITHM_UNSPECIFIED = 0;
+  KEY_ALGORITHM_ED25519 = 1;
+  KEY_ALGORITHM_ECDSA_P256_SHA256 = 2;
+  KEY_ALGORITHM_ECDSA_SECP256K1_SHA256 = 3;
+  KEY_ALGORITHM_RSA_PSS_3072_SHA256 = 4;
+}
+
+enum KeyUsage {
+  KEY_USAGE_UNSPECIFIED = 0;
+  KEY_USAGE_SIGNING = 1;
+  KEY_USAGE_AUTHENTICATION = 2;
+  KEY_USAGE_WALLET_ATTESTATION = 3;
+  KEY_USAGE_AUDIT_LOG_INTEGRITY = 4;
+}
+
+enum KeyState {
+  KEY_STATE_UNSPECIFIED = 0;
+  KEY_STATE_PENDING = 1;
+  KEY_STATE_ACTIVE = 2;
+  KEY_STATE_DISABLED = 3;
+  KEY_STATE_ROTATED = 4;
+  KEY_STATE_DESTROYED = 5;
+}
+
+enum AttestationFormat {
+  ATTESTATION_FORMAT_UNSPECIFIED = 0;
+  ATTESTATION_FORMAT_COSE_SIGN1 = 1;
+  ATTESTATION_FORMAT_X509_DER = 2;
+  ATTESTATION_FORMAT_JWT = 3;
+  ATTESTATION_FORMAT_TPM2_QUOTE = 4;
+}
+
+message KeyPolicy {
+  repeated KeyUsage usages = 1;
+  bool exportable = 2;
+  bool require_human_approval = 3;
+  uint32 max_signatures_per_hour = 4;
+  int64 not_before_unix_ms = 5;
+  int64 not_after_unix_ms = 6;
+  repeated string allowed_domains = 7;
+  repeated string denied_domains = 8;
+}
+
+message Attestation {
+  AttestationFormat format = 1;
+  bytes evidence = 2;
+  string verifier_hint = 3;
+  string certificate_chain_pem = 4;
+  string hardware_model = 5;
+  string firmware_version = 6;
+}
+
+message PublicKeyMaterial {
+  KeyAlgorithm algorithm = 1;
+  bytes public_key_der = 2;
+  string public_key_pem = 3;
+  string key_fingerprint_sha256 = 4;
+}
+
+message AuditReceipt {
+  string event_id = 1;
+  string key_handle = 2;
+  string action = 3;
+  int64 occurred_at_unix_ms = 4;
+  string actor_agent_id = 5;
+  string policy_hash_sha256 = 6;
+  string previous_event_hash_sha256 = 7;
+  string event_hash_sha256 = 8;
+}
+
+message KeyRecord {
+  string key_handle = 1;
+  string display_name = 2;
+  KeyState state = 3;
+  PublicKeyMaterial public_key = 4;
+  KeyPolicy policy = 5;
+  Attestation attestation = 6;
+  AuditReceipt created_receipt = 7;
+  string predecessor_key_handle = 8;
+  int64 created_at_unix_ms = 9;
+  int64 updated_at_unix_ms = 10;
+}
+
+message CreateKeyRequest {
+  RequestContext context = 1;
+  string display_name = 2;
+  KeyAlgorithm algorithm = 3;
+  KeyPolicy policy = 4;
+  bool require_attestation = 5;
+}
+
+message CreateKeyResponse {
+  KeyRecord key = 1;
+  AuditReceipt receipt = 2;
+}
+
+message GetKeyRequest {
+  RequestContext context = 1;
+  string key_handle = 2;
+  bool include_attestation = 3;
+}
+
+message GetKeyResponse {
+  KeyRecord key = 1;
+}
+
+message SignRequest {
+  RequestContext context = 1;
+  string key_handle = 2;
+  bytes payload = 3;
+  bool payload_is_digest = 4;
+  string domain_separator = 5;
+}
+
+message SignResponse {
+  string key_handle = 1;
+  KeyAlgorithm algorithm = 2;
+  bytes signature = 3;
+  string signature_encoding = 4;
+  AuditReceipt receipt = 5;
+}
+
+message VerifyRequest {
+  RequestContext context = 1;
+  string key_handle = 2;
+  bytes payload = 3;
+  bool payload_is_digest = 4;
+  bytes signature = 5;
+  string domain_separator = 6;
+}
+
+message VerifyResponse {
+  bool valid = 1;
+  string key_handle = 2;
+  string failure_reason = 3;
+}
+
+message RotateKeyRequest {
+  RequestContext context = 1;
+  string key_handle = 2;
+  string successor_display_name = 3;
+  KeyPolicy successor_policy = 4;
+  bool disable_predecessor = 5;
+}
+
+message RotateKeyResponse {
+  KeyRecord predecessor = 1;
+  KeyRecord successor = 2;
+  AuditReceipt receipt = 3;
+}
+
+message DisableKeyRequest {
+  RequestContext context = 1;
+  string key_handle = 2;
+  string reason = 3;
+}
+
+message DisableKeyResponse {
+  KeyRecord key = 1;
+  AuditReceipt receipt = 2;
+}
+
+message ListKeysRequest {
+  RequestContext context = 1;
+  uint32 page_size = 2;
+  string page_token = 3;
+  KeyState state_filter = 4;
+}
+
+message ListKeysResponse {
+  repeated KeyRecord keys = 1;
+  string next_page_token = 2;
+}

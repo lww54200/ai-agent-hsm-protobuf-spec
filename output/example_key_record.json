@@ -1,0 +1,37 @@
+{
+  "keyHandle": "hsm://demo/april-claw-audit-key/01",
+  "displayName": "april-claw-audit-key",
+  "state": "KEY_STATE_ACTIVE",
+  "publicKey": {
+    "algorithm": "KEY_ALGORITHM_ED25519",
+    "publicKeyDer": "MCowBQYDK2VwAyEA00000000000000000000000000000000000000000000000000000000000=",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA00000000000000000000000000000000000000000000000000000000000=\n-----END PUBLIC KEY-----",
+    "keyFingerprintSha256": "9a8c7b6d5e4f30112233445566778899aabbccddeeff00112233445566778899"
+  },
+  "policy": {
+    "usages": ["KEY_USAGE_AUDIT_LOG_INTEGRITY", "KEY_USAGE_SIGNING"],
+    "exportable": false,
+    "requireHumanApproval": false,
+    "maxSignaturesPerHour": 120,
+    "allowedDomains": ["audit.local", "agent-control.local"],
+    "deniedDomains": ["withdrawal", "transfer"]
+  },
+  "attestation": {
+    "format": "ATTESTATION_FORMAT_COSE_SIGN1",
+    "verifierHint": "demo verifier; replace with vendor verifier in production",
+    "hardwareModel": "demo-hsm",
+    "firmwareVersion": "0.1.0"
+  },
+  "createdReceipt": {
+    "eventId": "evt-001",
+    "keyHandle": "hsm://demo/april-claw-audit-key/01",
+    "action": "CreateKey",
+    "occurredAtUnixMs": 1777947420000,
+    "actorAgentId": "april-claw-demo-agent",
+    "policyHashSha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+    "previousEventHashSha256": "",
+    "eventHashSha256": "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100"
+  },
+  "createdAtUnixMs": 1777947420000,
+  "updatedAtUnixMs": 1777947420000
+}
